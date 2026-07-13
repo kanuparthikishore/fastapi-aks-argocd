@@ -3,7 +3,7 @@
 # kept here under gitops/ so ArgoCD's Application manifest can reference
 # it directly as the source of truth (Git = truth, not a manual helm upgrade).
 
-replicaCount: 1
+replicaCount: 2
 
 image:
   repository: ghcr.io/kanuparthikishore/fastapi-app
