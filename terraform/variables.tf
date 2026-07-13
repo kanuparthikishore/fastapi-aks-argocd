@@ -1,7 +1,7 @@
 variable "resource_group_name" {
   description = "Resource group for all project resources"
   type        = string
-  default     = "fastapi-aks-jenkins-rg"
+  default     = "fastapi-aks-argocd-rg"
 }
 
 variable "location" {
