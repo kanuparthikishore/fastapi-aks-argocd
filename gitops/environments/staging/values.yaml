@@ -1,0 +1,27 @@
+# Staging overrides for Track B (ArgoCD).
+# Mirrors helm-charts/fastapi-app/values-staging.yaml from Track A —
+# kept here under gitops/ so ArgoCD's Application manifest can reference
+# it directly as the source of truth (Git = truth, not a manual helm upgrade).
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/kanuparthikishore/fastapi-app
+  tag: latest
+
+ingress:
+  host: fastapi-staging.local
+
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  cpuThreshold: 70
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi

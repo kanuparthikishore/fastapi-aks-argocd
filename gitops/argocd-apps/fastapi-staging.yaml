@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fastapi-staging
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/kanuparthikishore/fastapi-aks-argocd.git
+    targetRevision: main
+    path: helm-charts/fastapi-app
+    helm:
+      valueFiles:
+        - ../../gitops/environments/staging/values.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: fastapi-staging
+
+  syncPolicy:
+    automated:
+      prune: true       # deletes resources removed from Git
+      selfHeal: true     # reverts manual kubectl/helm drift automatically
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 1m

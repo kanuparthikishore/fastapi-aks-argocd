@@ -1,0 +1,27 @@
+# Prod overrides for Track B (ArgoCD).
+# Mirrors helm-charts/fastapi-app/values-prod.yaml from Track A.
+# Remember: fastapi-prod Application has NO automated sync — changes here
+# only take effect after you run `argocd app sync fastapi-prod`.
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/kanuparthikishore/fastapi-app
+  tag: latest
+
+ingress:
+  host: fastapi-prod.local
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  cpuThreshold: 60
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

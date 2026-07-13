@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fastapi-prod
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/kanuparthikishore/fastapi-aks-argocd.git
+    targetRevision: main
+    path: helm-charts/fastapi-app
+    helm:
+      valueFiles:
+        - ../../gitops/environments/prod/values.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: fastapi-prod
+
+  # NOTE: no "automated:" block on purpose.
+  # Prod stays in "OutOfSync" until you run:
+  #   argocd app sync fastapi-prod
+  # This mirrors the manual approval gate you had in the Jenkins pipeline,
+  # just expressed as a deliberate pull instead of a pipeline approval step.
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 1m

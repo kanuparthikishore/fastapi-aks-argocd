@@ -1,0 +1,67 @@
+# Kubernetes-level RBAC for ArgoCD.
+# This is the Track B equivalent of the "jenkins-deployer" ServiceAccount +
+# ClusterRole + ClusterRoleBinding you removed from k8s/setup.yaml.
+# Apply with: kubectl apply -f argocd-rbac/argocd-sa.yaml
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argocd-deployer
+  namespace: argocd
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argocd-deployer-role
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "pods", "pods/log", "pods/portforward", "configmaps", "secrets", "namespaces"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: argocd-deployer-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argocd-deployer-role
+subjects:
+  - kind: ServiceAccount
+    name: argocd-deployer
+    namespace: argocd
+---
+# ArgoCD's OWN RBAC (separate from the k8s RBAC above) — controls who can
+# sync/view Applications inside the ArgoCD UI/CLI itself. This has no
+# Jenkins equivalent; it's new to Track B. Apply by patching the
+# argocd-rbac-cm ConfigMap that the ArgoCD Helm install creates:
+#   kubectl -n argocd apply -f argocd-rbac/argocd-sa.yaml
+# (the ConfigMap below is picked up automatically since it shares the
+# name ArgoCD expects)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  policy.csv: |
+    p, role:staging-deployer, applications, sync, default/fastapi-staging, allow
+    p, role:staging-deployer, applications, get, default/fastapi-staging, allow
+    p, role:staging-deployer, applications, get, default/fastapi-prod, allow
+    g, admin, role:staging-deployer
+  policy.default: role:readonly
